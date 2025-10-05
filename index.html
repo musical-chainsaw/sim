@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Cable Cam Simulator</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root {
+      --bg: #070809;
+      --panel: #0f1112;
+      --accent: #00f0ea;
+      --accent-2: #66f;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, 'Segoe UI', system-ui, Arial;
+      background: linear-gradient(180deg, #050607 0%, #0a0b0c 100%);
+      color: #dfe7ee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100vw;
+      padding: 24px;
+    }
+
+    h1 {
+      color: var(--accent);
+      text-shadow: 0 6px 18px rgba(0, 240, 234, .06);
+      margin: 8px 0 18px
+    }
+
+    .controls {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      position: fixed;
+      bottom: 10vh;
+      left: 28vw;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, .6);
+      border: 1px solid rgba(0, 255, 235, 0.06);
+      display: flex;
+      align-items: center;
+      min-height: 128px;
+    }
+
+
+    /* Slider */
+    .slider {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 18px
+    }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 420px;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(0, 255, 235, .12), rgba(102, 51, 255, .06));
+      outline: none;
+      box-shadow: inset 0 0 18px rgba(0, 255, 235, 0.05)
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #eaffff, #c0fffb);
+      border: 2px solid rgba(0, 240, 234, .85);
+      box-shadow: 0 6px 18px rgba(0, 240, 234, 0.08)
+    }
+
+    #valueDisplay {
+      margin-top: 10px;
+      font-weight: 600;
+      color: var(--accent)
+    }
+
+
+    /* Cable area */
+    #cableCamContainer {
+      width: 90%;
+      height: 220px;
+      margin: 28px auto;
+      position: relative;
+      border-radius: 12px;
+      overflow: visible;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(0, 255, 235, 0.04)
+    }
+
+    #cableLine {
+      position: absolute;
+      left: 5%;
+      right: 5%;
+      top: 50%;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), #7f7fff);
+      box-shadow: 0 0 18px rgba(0, 240, 234, 0.08);
+      transform: translateY(-50%) rotate(0deg);
+      transform-origin: center center
+    }
+
+    #cableCam {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(180deg, #ffd86a, #ffb84d);
+      box-shadow: 0 6px 28px rgba(255, 184, 77, 0.18)
+    }
+
+
+    /* HUD */
+    .hud {
+      display: flex;
+      gap: 16px;
+      margin-top: 10px;
+      align-items: center
+    }
+
+    .hud .item {
+      background: rgba(255, 255, 255, 0.02);
+      padding: 8px 12px;
+      border-radius: 10px;
+      min-width: 120px;
+      text-align: center
+    }
+
+    .legend {
+      margin-top: 18px;
+      font-size: 14px;
+      color: #a7b6c2
+    }
+
+
+    /* Warning */
+    .warning {
+      position: fixed;
+      right: 47.5vw;
+      top: 25vh;
+      background: transparent;
+      color: red;
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: none;
+      font-size: 2rem;
+      font-weight: bold;
+    }
+
+    .warning.show {
+      display: block
+    }
+
+
+    .controls-right {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      translate: 0 -4px;
+    }
+
+    .small {
+      font-size: 13px;
+      color: #9fb1be
+    }
+
+
+    /* Inputs */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px
+    }
+
+    input[type=number] {
+      width: 110px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      background: #081012;
+      color: #e6f7f1
+    }
+
+    .row {
+      display: flex;
+      gap: 12px;
+      align-items: center
+    }
+
+
+    /* Crash overlay */
+    .status {
+      position: fixed;
+      top: 33vh;
+      left: 45vw;
+      color: orange;
+    }
+
+    button.reset {
+      margin-left: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: none;
+      background: green;
+      color: #001;
+      font-weight: 700
+    }
+
+
+    footer.legend {
+      margin-top: 18px;
+      color: #9fb1be;
+      font-size: 13px
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="controls">
+      <div class="panel slider">
+        <div style="display:flex;align-items:center;gap:12px">
+          <strong style="color:#dff; margin-bottom: 12px;">Target Speed:</strong>
+        </div>
+        <input id="slider" type="range" min="-99" max="99" value="0">
+        <div id="valueDisplay">0</div>
+        <div class="small"><b>LS</b> set speed <b>RS</b> fine adjustments <b>B</b> brake <b>Y</b> retry</div>
+      </div>
+
+
+      <div class="panel" style="min-width:260px">
+        <div class="field"><label class="small">Total Weight [kg]:</label><input id="massInput" type="number"
+            value="1.5" min="1" step="0.5"></div>
+        <div class="field"><label class="small">Incline [°]:</label>
+          <input id="incline" type="range" min="-8" max="8" value="0">
+        </div>
+        <div class="row small">
+          <div>Current: <span id="inclVal">0°</span></div>
+        </div>
+      </div>
+
+
+      <div class="controls-right">
+        <div class="panel hud">
+          <div class="item">
+            <div style="font-size:12px">Speed</div>
+            <div id="speedKmh">0 km/h</div>
+          </div>
+          <div class="item">
+            <div style="font-size:12px">Position</div>
+            <div id="posM">0 m</div>
+          </div>
+          <div class="item">
+            <div style="font-size:12px">To End</div>
+            <div id="toEnd">-- m</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <div id="cableCamContainer">
+      <div id="cableLine"></div>
+      <div id="cableCam"></div>
+      <div id="warn" class="warning">About to crash.</div>
+    </div>
+
+
+    <div class="status"><span id="crashState"></span><button id="resetBtn" class="reset"
+        style="display:none">Reset</button></div>
+
+
+  </div>
+  <script>
+    // --- DOM ---
+    const slider = document.getElementById('slider');
+    const valueDisplay = document.getElementById('valueDisplay');
+    const camElem = document.getElementById('cableCam');
+    const container = document.getElementById('cableCamContainer');
+    const cableLine = document.getElementById('cableLine');
+    const speedKmhEl = document.getElementById('speedKmh');
+    const posMEl = document.getElementById('posM');
+    const toEndEl = document.getElementById('toEnd');
+    const warnEl = document.getElementById('warn');
+    const massInput = document.getElementById('massInput');
+    const inclInput = document.getElementById('incline');
+    const inclVal = document.getElementById('inclVal');
+    const crashState = document.getElementById('crashState');
+    const resetBtn = document.getElementById('resetBtn');
+
+
+    // --- Simulation constants (realistic mapping) ---
+    const ropeLengthMeters = 50;            // physical rope length represented by the track
+    const maxSpeedKph = 25;                // motor maximum target speed in km/h
+    const maxSpeedMps = maxSpeedKph / 3.6; // convert to m/s
+    const PIXEL_PADDING = 0.05; // left/right padding each side of container as fraction
+
+
+    // Motor and physics tuning
+    const motorRampMpsPerSec = 2.0;   // how fast motor setpoint can change (m/s^2)
+    const motorInitialSurgeFraction = 0.6; // if commanding huge step from 0, initial allowed fraction
+    const brakeDecelBase = 4.5;      // m/s^2 baseline braking capability (when mass=1)
+    const motorAccelBase = 3.0;      // m/s^2 baseline acceleration capability
+    const g = 9.81;
+
+
+    // State
+    let baseValue = 0;  // -99..99 from left stick
+    let extraValue = 0; // fine adjust
+    let camPosM = ropeLengthMeters * 0.5; // start centered
+    let motorSetpointMps = 0; // what motor is trying to reach (m/s)
+    let velocity = 0; // m/s actual
+    let crashed = false;
+    let lastLeftActive = false;
+
+
+    function sliderPercent() {
+      return Math.max(-99, Math.min(99, Math.round(baseValue + extraValue)));
+    }
+
+
+    function updateDisplayText() {
+      const pct = sliderPercent();
+      valueDisplay.textContent = pct;
+    }
+
+
+    function containerMetrics() {
+      const w = container.clientWidth;
+      const leftX = w * PIXEL_PADDING;
+      const rightX = w * (1 - PIXEL_PADDING);
+      return { w, leftX, rightX, usablePx: rightX - leftX };
+    }
+
+
+    // map position meters -> pixels
+    function metersToPx(m) { const c = containerMetrics(); return c.leftX + (m / ropeLengthMeters) * c.usablePx; }
+    function pxToMeters(px) { const c = containerMetrics(); return ((px - c.leftX) / c.usablePx) * ropeLengthMeters; }
+
+
+    function targetSpeedMpsFromPercent(pct) { return (pct / 99) * maxSpeedMps; }
+
+
+    // handle sudden large jump: if from near 0 to near max, limit initial to motorInitialSurgeFraction*max
+    function applyMotorRamp(targetMps, dt) {
+      const prev = motorSetpointMps;
+      if (Math.abs(prev) < 0.5 && Math.abs(targetMps) > 0.8 * maxSpeedMps) {
+        const limited = Math.sign(targetMps) * motorInitialSurgeFraction * maxSpeedMps;
+        targetMps = limited;
+      }
+      const maxDelta = motorRampMpsPerSec * dt;
+      const delta = Math.max(-maxDelta, Math.min(maxDelta, targetMps - prev));
+      motorSetpointMps = prev + delta;
+    }
+
+
+    function computeBrakeDecel(mass) { return brakeDecelBase / mass; }
+    function computeMotorAccel(mass) { return motorAccelBase / mass; }
+
+
+    function predictStoppingDistance(v, mass) {
+      const decel = computeBrakeDecel(mass);
+      if (decel <= 0) return Infinity;
+      return (v * v) / (.9 * decel);
+    }
+
+
+    function showWarning(should) { if (should) warnEl.classList.add('show'); else warnEl.classList.remove('show'); }
+
+
+    function updateHUD() {
+      const speedKph = Math.abs(velocity) * 3.6;
+      speedKmhEl.textContent = speedKph.toFixed(1) + ' km/h';
+      posMEl.textContent = camPosM.toFixed(2) + ' m';
+      const distToRight = ropeLengthMeters - camPosM;
+      const distToLeft = camPosM;
+      const toEnd = (velocity >= 0) ? distToRight : distToLeft;
+      toEndEl.textContent = toEnd.toFixed(2) + ' m';
+    }
+
+
+    function handleCrash(finalSpeed) {
+      crashed = true;
+      resetBtn.style.display = 'inline-block';
+      const severity = Math.min(1, Math.abs(finalSpeed) / maxSpeedMps);
+      crashState.textContent = severity > 0.6 
+  ? 'CRASH — severe impact (' + severity.toFixed(2) + ')' 
+  : 'Crash — light impact (' + severity.toFixed(2) + ')';
+
+      camElem.classList.add('crash');
+      camElem.style.boxShadow = `0 6px 28px rgba(255,100,100,${0.2 + severity * 0.5})`;
+      console.log(severity);
+    }
+
+
+    resetBtn.addEventListener('click', () => {
+      crashed = false; motorSetpointMps = 0; velocity = 0; camPosM = ropeLengthMeters / 2; crashState.textContent = ''; camElem.classList.remove('crash'); resetBtn.style.display = 'none';
+    });
+
+
+    // input handlers
+    slider.addEventListener('input', () => { baseValue = parseInt(slider.value); extraValue = 0; updateDisplayText(); });
+    inclInput.addEventListener('input', () => {
+      inclVal.textContent = inclInput.value + '°';
+      // rotate the cable visually according to incline
+      const deg = parseFloat(inclInput.value) || 0;
+      cableLine.style.transform = `translateY(-50%) rotate(${deg}deg)`;
+      // keep cam vertically centered on the rotated line: compute offset
+      const radians = deg * Math.PI / 180;
+      // tilt shifts vertical position slightly; we compensate by placing cam at center+offset
+      const c = containerMetrics();
+      const centerY = container.clientHeight / 2;
+      const tiltOffset = Math.tan(radians) * (c.usablePx / 2); // approximate
+      camElem.style.top = (centerY + tiltOffset) + 'px';
+    });
+
+
+    // Gamepad loop
+    let lastTime = performance.now();
+    function simLoop(t) {
+      const dt = Math.min(0.05, (t - lastTime) / 1000);
+      lastTime = t;
+
+
+      const gpList = navigator.getGamepads ? navigator.getGamepads() : [];
+      const gp = gpList[0];
+      if (gp) {
+        const leftX = gp.axes[0];
+        if (Math.abs(leftX) > 0.18) { baseValue = leftX * 99; lastLeftActive = true; } else if (lastLeftActive) { lastLeftActive = false; }
+        const rightX = gp.axes[2];
+        extraValue = Math.abs(rightX) > 0.15 ? rightX * 20 : 0;
+        if (gp.buttons[1] && gp.buttons[1].pressed) { baseValue = 0; }
+        if (gp.buttons[3] && gp.buttons[3].pressed) { location.reload(); }
+      }
+
+
+      updateDisplayText();
+      let targetPct = sliderPercent();
+      let targetMps = targetSpeedMpsFromPercent(targetPct);
+
+
+      const inclineDeg = parseFloat(inclInput.value || 0);
+      const theta = inclineDeg * Math.PI / 180;
+      const gravityAlong = g * Math.sin(theta);
+      const mass = Math.max(1, parseFloat(massInput.value) || 5);
+
+
+      applyMotorRamp(targetMps, dt);
+
+
+      const motorAccel = computeMotorAccel(mass);
+      const desiredDelta = motorSetpointMps - velocity;
+      const maxMotorDelta = motorAccel * dt;
+      let motorDelta = Math.max(-maxMotorDelta, Math.min(maxMotorDelta, desiredDelta));
+
+
+      let gravityEffectFactor = 0.5;
+      let gravityDelta = gravityAlong * gravityEffectFactor * dt;
+
+
+      const staticFrictionThreshold = 0.6 * (mass / 5);
+      if (Math.abs(motorSetpointMps) < (staticFrictionThreshold * 0.2)) {
+        motorDelta = 0;
+      }
+
+
+      const brakeDecel = computeBrakeDecel(mass);
+
+
+      if (Math.sign(motorSetpointMps) !== Math.sign(velocity) && Math.abs(velocity) > 0.01) {
+        const brakeDelta = -Math.sign(velocity) * Math.min(Math.abs(velocity), brakeDecel * dt);
+        velocity += brakeDelta;
+      } else {
+        velocity += motorDelta;
+      }
+
+
+      // apply gravity
+      velocity += gravityDelta;
+
+
+      // natural rolling friction proportional to velocity
+      const rollingFriction = 0.08 * (mass / 5) * velocity * dt;
+      velocity -= rollingFriction;
+
+
+      // clamp
+      if (Math.abs(velocity) > maxSpeedMps) velocity = Math.sign(velocity) * maxSpeedMps;
+
+
+      // stopping distance prediction
+      const stoppingDistance = predictStoppingDistance(Math.abs(velocity), mass);
+      const distToRight = ropeLengthMeters - camPosM;
+      const distToLeft = camPosM;
+      const distAhead = velocity >= 0 ? distToRight : distToLeft;
+
+
+      const lastChance = stoppingDistance >= distAhead && Math.abs(velocity) > 0.3;
+      showWarning(lastChance);
+
+
+      if (!crashed) {
+        camPosM += velocity * dt;
+        if (camPosM <= 0 || camPosM >= ropeLengthMeters) { handleCrash(velocity); }
+      }
+
+
+      // update visual positions
+      camElem.style.left = metersToPx(Math.max(0, Math.min(ropeLengthMeters, camPosM))) + 'px';
+
+
+      updateHUD();
+
+
+      requestAnimationFrame(simLoop);
+    }
+
+
+    // initial visual setup for incline
+    cableLine.style.transform = 'translateY(-50%) rotate(0deg)';
+    camElem.style.top = (container.clientHeight / 2) + 'px';
+
+
+    requestAnimationFrame(simLoop);
+
+
+    if ('wakeLock' in navigator) { try { navigator.wakeLock.request('screen'); } catch (e) { console.warn('wake lock', e); } }
+  </script>
+</body>
+
+</html>
